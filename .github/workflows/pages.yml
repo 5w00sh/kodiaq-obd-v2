@@ -29,6 +29,22 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r requirements-dev.txt
           PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers" .venv/bin/playwright install chromium
+      - name: Match the local Chromium baseline font
+        run: |
+          fonts="$RUNNER_TEMP/kodiaq-fonts"
+          mkdir -p "$fonts"
+          curl -fsSL --retry 3 https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb -o "$fonts/noto.deb"
+          echo "4fee136cb12fc197703a340e010478f780a41044339fcefbd78ed9aa96c8b617  $fonts/noto.deb" | sha256sum -c -
+          dpkg-deb -x "$fonts/noto.deb" "$fonts"
+          cat > "$fonts/fonts.conf" <<EOF
+          <fontconfig>
+            <include>/etc/fonts/fonts.conf</include>
+            <dir>$fonts/usr/share/fonts/truetype/noto</dir>
+            <alias binding="strong"><family>system-ui</family><prefer><family>Noto Sans</family></prefer></alias>
+            <alias binding="strong"><family>sans-serif</family><prefer><family>Noto Sans</family></prefer></alias>
+          </fontconfig>
+          EOF
+          echo "FONTCONFIG_FILE=$fonts/fonts.conf" >> "$GITHUB_ENV"
       - run: tests/run.sh
       - name: Stage public app files
         run: |
