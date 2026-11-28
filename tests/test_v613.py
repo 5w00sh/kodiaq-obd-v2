@@ -3,7 +3,7 @@ AFTER the reading; if the engine starts first the reading becomes crank voltage.
 import json
 from common import app, check, OUT
 
-def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def wait(page, expr, t=40000): page.wait_for_function(expr, timeout=t)
 def connect(page):
     page.click("#btnConnect"); wait(page, "document.getElementById('status').textContent.includes('Connected')")
@@ -16,7 +16,7 @@ with app() as page:
     page.evaluate("(() => { const seq = [12.5, 9.8, 12.5, 12.6, 12.5, 12.4, 12.5, 12.5]; let i = 0; window.__t = setInterval(() => { __mock.restVolt = seq[i++ % seq.length]; }, 700); })()")
     page.wait_for_timeout(5000)
     check(not ls(page, "batt"), "A: nothing recorded while still measuring / holding")
-    wait(page, "JSON.parse(localStorage.getItem('kobd_batt')||'[]').length > 0", 40000)
+    wait(page, "JSON.parse(localStorage.getItem('ki_v2_batt')||'[]').length > 0", 40000)
     page.evaluate("clearInterval(window.__t)")
     b = ls(page, "batt"); log = page.inner_text("#log")
     check(len(b) == 1 and abs(b[0]["v"] - 12.5) < .11, f"A: median of the reads recorded ({b[0]['v']} V), the 9.8 V outlier ignored")

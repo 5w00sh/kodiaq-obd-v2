@@ -39,9 +39,9 @@ def app(viewport=(412, 915), mock=True, splash=False, theme=None, gps=None, net=
             route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(body))
         c.route("**/*", _route)
         if not splash:   # splash is shown once a day: mark it as already seen so it never covers the buttons
-            c.add_init_script("try{ if(!localStorage.getItem('kobd_splashDay')) localStorage.setItem('kobd_splashDay', new Date().toLocaleDateString('sv')); }catch(e){}")
+            c.add_init_script("try{ if(!localStorage.getItem('ki_v2_splashDay')) localStorage.setItem('ki_v2_splashDay', new Date().toLocaleDateString('sv')); }catch(e){}")
         if theme:        # force a theme mode for the run
-            c.add_init_script(f"try{{ localStorage.setItem('kobd_themeMode', '{theme}'); }}catch(e){{}}")
+            c.add_init_script(f"try{{ localStorage.setItem('ki_v2_themeMode', '{theme}'); }}catch(e){{}}")
         page = c.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))

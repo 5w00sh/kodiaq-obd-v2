@@ -16,7 +16,7 @@ with app(splash=True) as page:
     check(page.locator("#splash").count() == 0, "splash gone by ~3 s on its own")
     page.reload(); page.wait_for_timeout(300)
     check(page.locator("#splash").count() == 0, "not shown again the same day")
-    page.evaluate("localStorage.setItem('kobd_splashDay','2000-01-01')"); page.reload(); page.wait_for_timeout(300)
+    page.evaluate("localStorage.setItem('ki_v2_splashDay','2000-01-01')"); page.reload(); page.wait_for_timeout(300)
     check(page.is_visible("#splash"), "shows again on a new day")
     page.mouse.click(200, 400); page.wait_for_timeout(700)
     check(page.locator("#splash").count() == 0, "tap skips it")
@@ -57,7 +57,7 @@ def sun_case(iso, want, label):
     with app(geolocation={"latitude": 51.45, "longitude": -2.58}, permissions=["geolocation"], timezone_id="Europe/London") as page:
         page.clock.install(time=datetime.datetime.fromisoformat(iso))
         page.reload(); page.wait_for_timeout(600)
-        loc = json.loads(page.evaluate("localStorage.getItem('kobd_loc')") or "null")
+        loc = json.loads(page.evaluate("localStorage.getItem('ki_v2_loc')") or "null")
         check(loc is not None and abs(loc["lat"] - 51.45) < .01, f"{label}: permitted GPS fix cached for sunrise/sunset")
         check(page.evaluate(THEME) == want, f"{label} -> {want} (theme is {page.evaluate(THEME)}, source {page.evaluate('document.documentElement.dataset.themeSrc')})")
         return page
@@ -74,7 +74,7 @@ with app(color_scheme="dark", geolocation={"latitude": 51.45, "longitude": -2.58
     check(page.evaluate(THEME) == "night" and page.evaluate(MODE) == "night", "manual night overrides the sun")
 with app(color_scheme="light", geolocation={"latitude": 51.45, "longitude": -2.58}) as page:    # GPS NOT granted
     page.wait_for_timeout(500)
-    check(page.evaluate("localStorage.getItem('kobd_loc')") is None, "no permission -> theme code never asks for GPS or stores a position")
+    check(page.evaluate("localStorage.getItem('ki_v2_loc')") is None, "no permission -> theme code never asks for GPS or stores a position")
 
 # ---- Big mode ----
 with app(viewport=(412, 915)) as page:

@@ -1,0 +1,9 @@
+# Kodiaq Intelligence V2
+
+- Work only in this independent checkout. Before changing Git configuration or publishing, inspect `git remote -v` and all push URLs. The sole permitted GitHub destination is `5w00sh/kodiaq-obd-v2`. Never edit, push to, or deploy the original application, its repository, or the user Pages root.
+- Obtain the owner's explicit approval before any push or public release. Keep deployment manual and scoped to the V2 repository. Use project-local tools, browsers, development certificates and storage. System changes and sudo require permission.
+- Read the app, documentation and affected tests before edits. Preserve the existing single-page offline design, vendored Leaflet and licence, Web Serial adapter behaviour, optional GPS/motion handling, layout and readability floors. Keep the simulator ELM core and test fixture in sync. Future roadmap stages require a separate request.
+- Serve the application under `/kodiaq-obd-v2/`. Use relative asset paths, a stable V2 manifest id and a repository-scoped worker. Use `ki_v2_` for persistent and session keys and IndexedDB, and `ki_v2_sim_` for simulation data. Restrict cookie paths and cache cleanup to V2. Never read, migrate, overwrite or delete V1 data.
+- Keep real vehicle history, routes, credentials, local keys, test output and environments out of Git and Pages artifacts. Preserve user-confirmed exports and the existing optional network lookups.
+- Run the full suite listed in `tests/run.sh` before committing a baseline, including the simulator, engine-cycle and shared-origin isolation tests. Match the app version and worker cache release on changes to the offline shell. Verify install, offline launch and user-initiated updates. Record hardware checks separately from browser simulation.
+- README.md describes current operation. CLAUDE.md, ROADMAP.md and PENDING.md contain inherited engineering history. Old versions, paths and release plans there describe V1.

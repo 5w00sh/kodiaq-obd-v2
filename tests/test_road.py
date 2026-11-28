@@ -18,14 +18,14 @@ with app(motion=True, gps=GPS, permissions=PERM) as page:
     check(page.evaluate("RR.on") is False and "off" in page.evaluate("document.getElementById('btnRoad').textContent"), "default: Road mapping is off")
     connect(page); wait(page, "document.getElementById('status').textContent.includes('trip running')"); page.wait_for_timeout(4000)
     check(page.evaluate("__motion.listeners") == 0 and page.evaluate("RR.listening") is False, "OFF while connected and driving: no devicemotion listener attached")
-    check("kobd_road" not in dbs(page) and page.evaluate("RR.curId()") is None, "OFF: no database was even created, no recording")
+    check("ki_v2_road" not in dbs(page) and page.evaluate("RR.curId()") is None, "OFF: no database was even created, no recording")
     check(not page.errors, "OFF: no JS errors")
 
 # ---------- ON: rows ----------
 with app(motion={"amp": 0.6, "freq": 2}, gps=GPS, permissions=PERM) as page:
     page.evaluate("__mock.cruise = 72")
     page.click('nav button[data-p="car"]'); page.click("#btnRoad"); wait(page, "document.getElementById('roadInfo').textContent.includes('while connected')", 10000)
-    check(page.inner_text("#btnRoad") == "Road mapping: on" and page.evaluate("JSON.parse(localStorage.getItem('kobd_roadMap'))") is True and "while connected" in page.inner_text("#roadInfo"), "setting ON, saved on this device; says it records while connected")
+    check(page.inner_text("#btnRoad") == "Road mapping: on" and page.evaluate("JSON.parse(localStorage.getItem('ki_v2_roadMap'))") is True and "while connected" in page.inner_text("#roadInfo"), "setting ON, saved on this device; says it records while connected")
     connect(page); wait(page, "document.getElementById('status').textContent.includes('trip running')")
     check(page.evaluate("__motion.listeners") == 1 and page.evaluate("RR.listening"), "ON + connected: one devicemotion listener")
     wait(page, "RR.rowsThisTrip >= 9", 40000)
@@ -96,8 +96,8 @@ with app(motion=True, gps=GPS, permissions=PERM) as page:
 
 # ---------- simulation isolation ----------
 with app(mock=False) as page:
-    page.evaluate("sessionStorage.setItem('kobd_simMode', '1')"); page.reload(); page.wait_for_timeout(500)
+    page.evaluate("sessionStorage.setItem('ki_v2_simMode', '1')"); page.reload(); page.wait_for_timeout(500)
     page.evaluate("RR.put(5, 5000000, [{t: 5000000, n: 50, vRms: 1}])"); page.wait_for_timeout(500)
-    names = dbs(page); check("kobd_sim_road" in names and "kobd_road" not in names, f"simulation writes to kobd_sim_road only ({names})")
+    names = dbs(page); check("ki_v2_sim_road" in names and "ki_v2_road" not in names, f"simulation writes to ki_v2_sim_road only ({names})")
     page.click('nav button[data-p="log"]'); page.click("#simLeave"); page.wait_for_timeout(1500)
-    check("kobd_sim_road" not in dbs(page), "leaving simulation deletes the sim road database")
+    check("ki_v2_sim_road" not in dbs(page), "leaving simulation deletes the sim road database")

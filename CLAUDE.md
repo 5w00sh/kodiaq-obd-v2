@@ -1,7 +1,9 @@
-# Kodiaq OBD (v6 in progress)
+# Inherited Kodiaq OBD engineering notes
+
+For this independent V2 checkout, follow AGENTS.md and README.md. The names, storage keys and versions below document V1.
 
 Single-file PWA (`index.html`, plain JS, no build) for a Skoda Kodiaq diesel, talking to an iCar2 ELM327 over
-Web Serial (Bluetooth SPP) in Chrome on Android. Offline via `sw.js`. Own git repo (origin 5w00sh/kodiaq-obd), nested inside ~/homelab.
+Web Serial (Bluetooth SPP) in Chrome on Android. Offline via `sw.js`. This describes the original application.
 
 ## Hard constraints
 - Single offline page: everything in `index.html` (+ `sw.js`, `manifest.json`, `icon.svg`). No CDNs, no external fonts/scripts/images, no build step. The one exception: vendored libraries in `vendor/` (Leaflet 1.9.4 + its BSD-2 licence, v6.1.6), loaded lazily by the app itself and listed in `sw.js` FILES so they work offline.

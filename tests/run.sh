@@ -3,6 +3,9 @@
 # Fast tests first; the engine-cycle test takes ~1.5 min (real 30 s engine-off timer). FAST=1 skips it.
 set -e
 cd "$(dirname "$0")"
+export PATH="$PWD/../.venv/bin:$PATH"
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/../.local/browsers"
+export PYTHONDONTWRITEBYTECODE=1
 python3 test_demo.py
 python3 test_connect.py
 python3 test_layouts.py
@@ -23,4 +26,5 @@ python3 test_overlimit.py
 python3 test_road.py
 python3 test_map.py
 python3 test_v617.py
+python3 test_v2_isolation.py
 [ -n "$FAST" ] || python3 test_engine_cycle.py

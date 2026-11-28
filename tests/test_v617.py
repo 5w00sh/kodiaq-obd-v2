@@ -18,7 +18,7 @@ with app(motion={"amp": 0.6}, gps=GPS, permissions=PERM) as page:
     page.click('nav button[data-p="car"]'); page.click("#btnRoad"); page.wait_for_timeout(500)
     check(page.evaluate("RR.on") and page.evaluate("__permCalls") == 1, "turning it on asks for motion permission in the tap")
     page.reload(); page.wait_for_timeout(600)
-    check(page.evaluate("RR.on") is True and "on" in page.evaluate("document.getElementById('btnRoad').textContent"), "setting survives a reload (kobd_roadMap)")
+    check(page.evaluate("RR.on") is True and "on" in page.evaluate("document.getElementById('btnRoad').textContent"), "setting survives a reload (ki_v2_roadMap)")
     page.evaluate("RR.perm = 'waiting'")                                          # a fresh page load: motion access not yet granted this session
     n = page.evaluate("window.__permCalls || 0"); connect(page)
     check(page.evaluate("window.__permCalls || 0") == n + 1, "Connect tap asks for motion permission itself (no extra tap)")
@@ -35,7 +35,7 @@ with app(motion={"amp": 0.6}, gps=GPS, permissions=PERM) as page:
 with app(motion={"amp": 0.6}, gps=GPS, permissions=PERM) as page:
     page.context.add_init_script(PERMJS.replace("'granted'", "'denied'", 1)); page.reload(); page.wait_for_timeout(500)
     page.click('nav button[data-p="car"]'); page.click("#btnRoad"); page.wait_for_timeout(600)
-    check(page.evaluate("RR.on") is True and page.evaluate("JSON.parse(localStorage.getItem('kobd_roadMap'))") is True, "permission denied at the tap: saved setting stays ON")
+    check(page.evaluate("RR.on") is True and page.evaluate("JSON.parse(localStorage.getItem('ki_v2_roadMap'))") is True, "permission denied at the tap: saved setting stays ON")
     connect(page); page.wait_for_timeout(1500)
     check(page.evaluate("RR.on") is True and page.evaluate("RR.listening") is False, "denied: still on, nothing recorded")
     txt = page.inner_text("#roadInfo"); check("Road mapping: waiting for motion permission" in txt, "message: " + txt[:70])
@@ -170,7 +170,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={"width": 412, "height": 915}, service_workers="allow")
-    c.add_init_script("window.__KOBD_SW = true; try{ if(!localStorage.getItem('kobd_splashDay')) localStorage.setItem('kobd_splashDay', new Date().toLocaleDateString('sv')); }catch(e){}")
+    c.add_init_script("window.__KOBD_SW = true; try{ if(!localStorage.getItem('ki_v2_splashDay')) localStorage.setItem('ki_v2_splashDay', new Date().toLocaleDateString('sv')); }catch(e){}")
     page = c.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(f"http://127.0.0.1:{srv.server_port}/index.html"); page.wait_for_function("navigator.serviceWorker.controller != null", timeout=20000)
     page.wait_for_function("caches.keys().then(k => k.length > 0)"); page.wait_for_timeout(800)

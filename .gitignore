@@ -1,1 +1,5 @@
 tests/out/
+.venv/
+.local/
+__pycache__/
+*.pyc

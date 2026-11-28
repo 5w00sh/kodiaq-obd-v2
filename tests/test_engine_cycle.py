@@ -3,7 +3,7 @@ import json
 from common import app, check, OUT
 
 def ls(page, key):
-    return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+    return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def status(page): return page.inner_text("#status")
 
 with app() as page:
@@ -11,11 +11,11 @@ with app() as page:
     page.click("#btnConnect")
     page.wait_for_function("document.getElementById('status').textContent.includes('Connected')", timeout=20000)
     check("Hold off starting for 10 s for a battery reading" in status(page), "while measuring: 'Hold off starting for 10 s for a battery reading'")
-    page.wait_for_function("JSON.parse(localStorage.getItem('kobd_batt')||'[]').length > 0", timeout=40000)
+    page.wait_for_function("JSON.parse(localStorage.getItem('ki_v2_batt')||'[]').length > 0", timeout=40000)
     check("Hold off" not in status(page), "message gone once the reading is accepted")
     batt = ls(page, "batt")
     check(batt and 12.3 <= batt[-1]["v"] <= 12.5, f"pre-start battery recorded before the engine started ({batt[-1]['v'] if batt else None} V)")
-    page.wait_for_function("(() => { try { const s = JSON.parse(localStorage.getItem('kobd_scans')||'[]'); return s.length>0 } catch(e){return false} })()", timeout=90000)
+    page.wait_for_function("(() => { try { const s = JSON.parse(localStorage.getItem('ki_v2_scans')||'[]'); return s.length>0 } catch(e){return false} })()", timeout=90000)
     scans = ls(page, "scans")
     check(scans[-1]["auto"] is True, f"automatic health scan ran and saved ({len(scans[-1]['verdict'])} verdict lines)")
     page.screenshot(path=str(OUT / "cycle-1-scan.png"))

@@ -7,9 +7,9 @@ import json, time
 from common import app, check, OUT
 
 VIEWPORTS = [(412, 915), (915, 412), (800, 1280), (1280, 800), (360, 760), (760, 360), (800, 1100), (1280, 700), (412, 840), (360, 690), (760, 320)]
-def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def seed(page, **kv):
-    page.context.add_init_script(f"for (const [k, v] of Object.entries({json.dumps(kv)})) localStorage.setItem('kobd_' + k, JSON.stringify(v));")
+    page.context.add_init_script(f"for (const [k, v] of Object.entries({json.dumps(kv)})) localStorage.setItem('ki_v2_' + k, JSON.stringify(v));")
     page.reload(); page.wait_for_timeout(500)
 def wait(page, expr, t=20000): page.wait_for_function(expr, timeout=t)
 def connect(page):

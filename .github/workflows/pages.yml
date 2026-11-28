@@ -1,0 +1,52 @@
+name: Publish approved V2 baseline
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this main revision to the public V2 site
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == '5w00sh/kodiaq-obd-v2' && github.ref == 'refs/heads/main' && github.actor == '5w00sh' && inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements-dev.txt
+          PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers" .venv/bin/playwright install chromium
+      - run: tests/run.sh
+      - name: Stage public app files
+        run: |
+          mkdir -p site/vendor
+          cp index.html manifest.json icon.svg sw.js site/
+          cp vendor/leaflet.js vendor/leaflet.css vendor/LICENSE-leaflet.txt site/vendor/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy

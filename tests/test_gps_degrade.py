@@ -4,7 +4,7 @@ import json
 from common import app, check, OUT, overpass_fixture, WEATHER
 
 NET = {"overpass": overpass_fixture(), "weather": WEATHER}
-def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def wait(page, expr, t=20000): page.wait_for_function(expr, timeout=t)
 def connect(page):
     page.click("#btnConnect"); wait(page, "document.getElementById('status').textContent.includes('Connected')")
@@ -84,7 +84,7 @@ with app(gps={}, net=NET) as page:
 
 # 7. GPS switched off in settings: OBD only
 with app(gps={}, net=NET) as page:
-    page.evaluate("localStorage.setItem('kobd_gpsOn', 'false')"); page.reload(); page.wait_for_timeout(400)
+    page.evaluate("localStorage.setItem('ki_v2_gpsOn', 'false')"); page.reload(); page.wait_for_timeout(400)
     connect(page); obd_ok(page, "GPS switched off")
     check(page.evaluate("__mock.gps.watches.length") == 0, "GPS off: never starts")
     check("GPS is off" in car_text(page), "Car tab: 'GPS is off'")

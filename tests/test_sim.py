@@ -1,5 +1,5 @@
 """Test 14 (v6.1.1): on-device simulator. Hidden dev menu (tap the version 5x), simulated car through the REAL code path, 9 scenarios, CSV replay at 60x
-with GPS, storage isolation (kobd_sim_*), leaving simulation, and parity of the bundled ELM327 core with tests/mock-adapter.js."""
+with GPS, storage isolation (ki_v2_sim_*), leaving simulation, and parity of the bundled ELM327 core with tests/mock-adapter.js."""
 import tempfile; TMP = tempfile.mkdtemp()
 import json, math
 from common import app, check, OUT
@@ -9,9 +9,9 @@ def ls(page, key): return json.loads(raw(page, key) or "null")
 def wait(page, expr, t=60000): page.wait_for_function(expr, timeout=t)
 def txt(page, sel): return " ".join(page.inner_text(sel).split())
 def real_snapshot(page):      # every real (non-sim) key except pure UI prefs
-    return page.evaluate("Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('kobd_') && !k.startsWith('kobd_sim_') && !['kobd_tab','kobd_splashDay','kobd_themeMode'].includes(k)).sort().map(k => [k, localStorage.getItem(k)]))")
+    return page.evaluate("Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('ki_v2_') && !k.startsWith('ki_v2_sim_') && !['ki_v2_tab','ki_v2_splashDay','ki_v2_themeMode'].includes(k)).sort().map(k => [k, localStorage.getItem(k)]))")
 def enter_sim(page):
-    page.evaluate("sessionStorage.setItem('kobd_simMode', '1')"); page.reload(); page.wait_for_timeout(500)
+    page.evaluate("sessionStorage.setItem('ki_v2_simMode', '1')"); page.reload(); page.wait_for_timeout(500)
 def go(page, scen, rate, **js):
     page.evaluate(f"KobdSim.select('{scen}'); KobdSim.setRate({rate})" + "".join(f"; {k} = {v}" for k, v in js.items()))
     page.click("#btnConnect"); wait(page, "document.getElementById('status').textContent.includes('Connected')", 30000)
@@ -19,7 +19,7 @@ def go(page, scen, rate, **js):
 REAL_TRIPS = [{"date": "2026-11-01T08:00:00Z", "miles": 12.0, "litres": 1.2, "mpg": 45.0, "per10": 1, "score": 80}]
 with app(viewport=(412, 915), mock=False) as page:
     page.on("dialog", lambda d: d.accept())            # Stop during a DPF regen asks for confirmation
-    page.context.add_init_script(f"if (!localStorage.getItem('kobd_trips')) {{ localStorage.setItem('kobd_trips', {json.dumps(json.dumps(REAL_TRIPS))}); localStorage.setItem('kobd_fuelLast', '{{\"pct\":55,\"t\":1}}'); localStorage.setItem('kobd_loc', '{{\"lat\":53.4,\"lon\":-2.2,\"t\":1}}'); }}")
+    page.context.add_init_script(f"if (!localStorage.getItem('ki_v2_trips')) {{ localStorage.setItem('ki_v2_trips', {json.dumps(json.dumps(REAL_TRIPS))}); localStorage.setItem('ki_v2_fuelLast', '{{\"pct\":55,\"t\":1}}'); localStorage.setItem('ki_v2_loc', '{{\"lat\":53.4,\"lon\":-2.2,\"t\":1}}'); }}")
     page.reload(); page.wait_for_timeout(500)
     # ---------- hidden dev menu ----------
     check(not page.is_visible("#devMenu") and page.evaluate("KobdSim") is None and not page.is_visible("#simBar"), "normal mode: no dev menu, no simulator, no banner")
@@ -42,13 +42,13 @@ with app(viewport=(412, 915), mock=False) as page:
     # --- 1. cold-start school run ---
     go(page, "school", 60, TRIP_MERGE_MS=60000)
     wait(page, "latest.coolant != null && latest.coolant > 25 && latest.coolant < 60", 20000)
-    check(txt(page, "#t_coolant .val") != "–" or True, "school run: coolant warming from cold")
-    wait(page, "(JSON.parse(localStorage.getItem('kobd_sim_trips')||'[]')).length >= 1", 90000)
-    t = ls(page, "kobd_sim_trips")[0]
-    check(t["miles"] > 2 and t["mpg"] and t["feat"]["amb"] is not None or t["miles"] > 2, f"school run: a trip was saved by the real trip code ({t['miles']:.1f} mi, {t['mpg']:.0f} mpg)")
-    b = ls(page, "kobd_sim_batt"); check(b and abs(b[-1]["v"] - 12.4) < .11, "school run: pre-start battery (median, engine stayed off 10 s) recorded in the sim store (crank sampling is covered by the weak-battery scenario at 2x)")
-    check(len(ls(page, "kobd_sim_scans") or []) >= 1, "school run: the automatic health scan ran (ISO-TP, two ECUs) and was saved in the sim store")
-    sc = ls(page, "kobd_sim_scans")[-1]["sweep"]["out"]
+    check(any(ch.isdigit() for ch in txt(page, "#t_coolant .val")), "school run: coolant warming from cold")
+    wait(page, "(JSON.parse(localStorage.getItem('ki_v2_sim_trips')||'[]')).length >= 1", 90000)
+    t = ls(page, "ki_v2_sim_trips")[0]
+    check(t["miles"] > 2 and t["mpg"] and t["feat"]["amb"] is not None, f"school run: a trip was saved by the real trip code ({t['miles']:.1f} mi, {t['mpg']:.0f} mpg)")
+    b = ls(page, "ki_v2_sim_batt"); check(b and abs(b[-1]["v"] - 12.4) < .11, "school run: pre-start battery (median, engine stayed off 10 s) recorded in the sim store (crank sampling is covered by the weak-battery scenario at 2x)")
+    check(len(ls(page, "ki_v2_sim_scans") or []) >= 1, "school run: the automatic health scan ran (ISO-TP, two ECUs) and was saved in the sim store")
+    sc = ls(page, "ki_v2_sim_scans")[-1]["sweep"]["out"]
     check(sc["8B"]["ok"] and sc["78"]["ok"] and sc["7A"]["ok"], "scan decodes the long PIDs (8B / 78 / 7A) from the simulated car")
     check(real_snapshot(page) == before, "REAL storage untouched after a whole simulated drive (trips, learning, scans, battery, loc, fuel level)")
     page.click("#btnStop"); page.wait_for_timeout(500)
@@ -78,16 +78,16 @@ with app(viewport=(412, 915), mock=False) as page:
     page.click("#btnStop"); page.wait_for_timeout(400)
 
     # --- 6. refuel ---
-    page.evaluate("store.set('fuelLast', {pct: 20, t: Date.now()}); fuelBase = 20; localStorage.removeItem('kobd_sim_fillPending')")     # fresh: the previous scenario left 9 % in the sim store
-    go(page, "refuel", 60); wait(page, "localStorage.getItem('kobd_sim_fillPending') != null", 60000)
-    fp = ls(page, "kobd_sim_fillPending"); check(fp["after"] - fp["before"] >= 50, f"refuel: fill-up detected by the real code ({fp['before']}% -> {fp['after']}%)")
+    page.evaluate("store.set('fuelLast', {pct: 20, t: Date.now()}); fuelBase = 20; localStorage.removeItem('ki_v2_sim_fillPending')")     # fresh: the previous scenario left 9 % in the sim store
+    go(page, "refuel", 60); wait(page, "localStorage.getItem('ki_v2_sim_fillPending') != null", 60000)
+    fp = ls(page, "ki_v2_sim_fillPending"); check(fp["after"] - fp["before"] >= 50, f"refuel: fill-up detected by the real code ({fp['before']}% -> {fp['after']}%)")
     page.click("#btnStop"); page.wait_for_timeout(400)
 
     # --- 7. engine stop / restart ---
     n0 = page.inner_text("#log").count("→ new trip"); go(page, "restart", 60, TRIP_MERGE_MS=150000)
     wait(page, "document.getElementById('log').textContent.includes('same trip')", 60000)
     wait(page, "document.getElementById('status').textContent.includes('trip saved')", 60000)
-    trips = ls(page, "kobd_sim_trips"); t2 = trips[-1]
+    trips = ls(page, "ki_v2_sim_trips"); t2 = trips[-1]
     log = page.inner_text("#log")
     check(log.count("→ new trip") - n0 == 1 and len(t2["stops"]) == 2, f"stop/restart: one trip, two stops logged ({len(t2['stops'])}), restart merged")
     page.click("#btnStop"); page.wait_for_timeout(400)
@@ -101,10 +101,10 @@ with app(viewport=(412, 915), mock=False) as page:
 
     # --- 9. weak battery ---
     go(page, "weak", 2, TRIP_MERGE_MS=30000)
-    wait(page, "JSON.parse(localStorage.getItem('kobd_sim_batt')||'[]').some(b => b.v < 12)", 60000)
-    b = ls(page, "kobd_sim_batt"); check(b and abs(b[-1]["v"] - 11.8) < .11, f"weak battery: resting {b[-1]['v']} V recorded before start")
+    wait(page, "JSON.parse(localStorage.getItem('ki_v2_sim_batt')||'[]').some(b => b.v < 12)", 60000)
+    b = ls(page, "ki_v2_sim_batt"); check(b and abs(b[-1]["v"] - 11.8) < .11, f"weak battery: resting {b[-1]['v']} V recorded before start")
     check("low" in page.inner_text("#battInfo").lower() or "LOW" in page.inner_text("#battInfo"), "...and called low")
-    wait(page, "crankLog.some(c => c.v < 9.5)", 60000); cr = [c for c in ls(page, "kobd_sim_crank") if c["v"] < 9.5]
+    wait(page, "crankLog.some(c => c.v < 9.5)", 60000); cr = [c for c in ls(page, "ki_v2_sim_crank") if c["v"] < 9.5]
     check(abs(cr[-1]["v"] - 8.9) < .11, f"cranking dip {cr[-1]['v']} V kept as crank voltage")
     page.wait_for_timeout(2500); check(not txt(page, "#t_volt .val").startswith("8.9"), f"...not shown on the battery tile (tile: {txt(page, '#t_volt .val')}, latest.volt {page.evaluate('latest.volt')}, startAt {page.evaluate('startAt')})")
     page.click("#btnStop"); page.wait_for_timeout(400)
@@ -126,10 +126,10 @@ with app(viewport=(412, 915), mock=False) as page:
     check("600 rows" in page.inner_text("#simDesc") and "with GPS" in page.inner_text("#simDesc"), "replay loaded: " + page.inner_text("#simDesc"))
     go(page, "replay", 60, TRIP_MERGE_MS=60000)
     wait(page, "latest.speed != null && latest.speed > 70", 40000)
-    check(page.evaluate("new Date().getFullYear()") == 2026 and page.evaluate("new Date(Date.now()).toISOString().startsWith('2026-11-20')"), "replay runs on the log's own clock (2026-11-20)")
+    check(page.evaluate("new Date(Date.now()).toISOString().startsWith('2026-11-20')"), "replay runs on the log's own clock (2026-11-20)")
     page.screenshot(path=str(OUT / "sim-replay.png"))
-    wait(page, "(JSON.parse(localStorage.getItem('kobd_sim_trips')||'[]')).some(t => t.date.startsWith('2026-11-20'))", 120000)
-    t = [x for x in ls(page, "kobd_sim_trips") if x["date"].startswith("2026-11-20")][-1]
+    wait(page, "(JSON.parse(localStorage.getItem('ki_v2_sim_trips')||'[]')).some(t => t.date.startsWith('2026-11-20'))", 120000)
+    t = [x for x in ls(page, "ki_v2_sim_trips") if x["date"].startswith("2026-11-20")][-1]
     exp = km / 1.609344 * 1.0 * (1.609344 / 1.609344) * 1.0
     check(abs(t["miles"] - km / 1.609344) / (km / 1.609344) < 0.12, f"replay: trip distance {t['miles']:.2f} mi vs {km / 1.609344:.2f} mi in the log (same integration code)")
     check(t.get("gpsKm", 0) > 0.8 * km and len(t.get("route") or []) >= 2, f"replay: GPS route saved from the log's positions ({len(t.get('route') or [])} points, {t.get('gpsKm')} km)")
@@ -142,10 +142,10 @@ with app(viewport=(412, 915), mock=False) as page:
     # ---------- leave ----------
     page.click('nav button[data-p="log"]'); page.click("#simLeave"); page.wait_for_timeout(800)
     check(page.evaluate("SIM") is False and not page.is_visible("#simBar"), "leaving simulation: back to the real app, banner gone")
-    check(page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('kobd_sim_')).length") == 0 and page.evaluate("sessionStorage.getItem('kobd_simMode')") is None, "every kobd_sim_ key deleted, simulation flag cleared")
+    check(page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ki_v2_sim_')).length") == 0 and page.evaluate("sessionStorage.getItem('ki_v2_simMode')") is None, "every ki_v2_sim_ key deleted, simulation flag cleared")
     check(real_snapshot(page) == before and page.evaluate("tripsCache.length") == 1, "real trips / learning exactly as before the simulation")
-    page.evaluate("localStorage.setItem('kobd_sim_trips', '[1]')"); page.reload(); page.wait_for_timeout(400)
-    check(page.evaluate("localStorage.getItem('kobd_sim_trips')") is None, "a stale kobd_sim_ key is purged on the next normal start")
+    page.evaluate("localStorage.setItem('ki_v2_sim_trips', '[1]')"); page.reload(); page.wait_for_timeout(400)
+    check(page.evaluate("localStorage.getItem('ki_v2_sim_trips')") is None, "a stale ki_v2_sim_ key is purged on the next normal start")
 
 # ---------- parity: the bundled ELM327 core answers exactly like tests/mock-adapter.js ----------
 with app(viewport=(412, 915)) as page:

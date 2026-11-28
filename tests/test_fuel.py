@@ -3,7 +3,7 @@ Big-mode hot-coolant rule, auto fill-up detection + receipt prompt."""
 import json, time
 from common import app, check, OUT
 
-def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def wait(page, expr, t=20000): page.wait_for_function(expr, timeout=t)
 def connect(page):
     page.click("#btnConnect"); wait(page, "document.getElementById('status').textContent.includes('Connected')")
@@ -12,7 +12,7 @@ def seed(page, trips=None, **kv):
     """Pre-load localStorage before the page scripts run (the old page's pagehide handler would overwrite a plain write)."""
     items = dict(kv)
     if trips: items["trips"] = trips
-    page.context.add_init_script(f"for (const [k, v] of Object.entries({json.dumps(items)})) localStorage.setItem('kobd_' + k, JSON.stringify(v));")
+    page.context.add_init_script(f"for (const [k, v] of Object.entries({json.dumps(items)})) localStorage.setItem('ki_v2_' + k, JSON.stringify(v));")
     page.reload(); page.wait_for_timeout(400)
 def tile(page): return " ".join(page.inner_text("#t_range .val").split())
 

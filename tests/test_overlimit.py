@@ -23,13 +23,13 @@ with app(mock=False) as page:
     check(run([(0, 34.9), (100, 35.1), (2200, 35.1)], 30, "pct") == ["amber", "amber", "over"], "10% + 2 mph at 30: red line is 35")
     check(run([(0, 30), (100, 30.1), (2200, 30.1), (2300, 28.9)], 30, "exact") == ["", "amber", "over", ""], "exact: any speed over the limit, 2 s to red, clears 1 mph under")
     # setting
-    page.evaluate("localStorage.removeItem('kobd_overTol'); tolUi()")
+    page.evaluate("localStorage.removeItem('ki_v2_overTol'); tolUi()")
     page.click('nav button[data-p="car"]')
     check("+2 mph" in page.inner_text("#btnTol"), "default tolerance: " + page.inner_text("#btnTol"))
     page.click("#btnTol"); a = page.inner_text("#btnTol"); page.click("#btnTol"); b = page.inner_text("#btnTol"); page.click("#btnTol"); c = page.inner_text("#btnTol")
     check("10% + 2 mph" in a and "exact" in b and "+2 mph" in c.replace("10% + 2 mph", ""), f"the button cycles: {a} / {b} / {c}")
     page.click("#btnTol"); page.click("#btnTol")
-    check(json.loads(page.evaluate("localStorage.getItem('kobd_overTol')")) == "exact", "choice saved")
+    check(json.loads(page.evaluate("localStorage.getItem('ki_v2_overTol')")) == "exact", "choice saved")
     page.evaluate("window.__forceOver = 'over'; overUpdate()"); r = page.evaluate("(() => { const t = document.getElementById('t_speed'), c = getComputedStyle(t); return {s: c.boxShadow, bg: c.backgroundColor, anim: c.animationName, tr: c.transitionProperty}; })()")
     check("inset" in r["s"] and r["anim"] == "none", f"red = steady inset ring, no animation ({r['s'][:40]})")
     page.evaluate("window.__forceOver = null; overUpdate()"); check(cls(page) == [False, False], "highlight removed")
@@ -39,7 +39,7 @@ def drive(page, kmh, gps_acc=None):
     page.evaluate(f"__mock.cruise = {kmh}; __mock.gps.dist = 0" + (f"; __mock.gps.acc = {gps_acc}" if gps_acc is not None else ""))
 
 with app(gps={"permission": "granted"}, net={"overpass": overpass_fixture(), "weather": WEATHER}) as page:
-    page.evaluate("localStorage.setItem('kobd_overTol', '\"p2\"'); tolUi(); __mock.cruise = 40; __mock.gps.speed = 6")
+    page.evaluate("localStorage.setItem('ki_v2_overTol', '\"p2\"'); tolUi(); __mock.cruise = 40; __mock.gps.speed = 6")
     connect(page); wait(page, "document.querySelector('#limit .rnd').textContent === '30'", 30000)
     page.click('nav button[data-p="drive"]'); page.wait_for_timeout(300)
     drive(page, 40)                                                      # 24.9 mph: under

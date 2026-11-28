@@ -3,7 +3,7 @@ cranking-dip voltage is kept apart from battery readings."""
 import json
 from common import app, check, OUT
 
-def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('kobd_{key}') || 'null'"))
+def ls(page, key): return json.loads(page.evaluate(f"localStorage.getItem('ki_v2_{key}') || 'null'"))
 def wait(page, expr, t=25000): page.wait_for_function(expr, timeout=t)
 def connect(page):
     page.click("#btnConnect"); wait(page, "document.getElementById('status').textContent.includes('Connected')")

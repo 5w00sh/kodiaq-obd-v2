@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05070a">
-<title>Kodiaq OBD</title>
+<title>Kodiaq Intelligence V2</title>
 <link rel="manifest" href="manifest.json">
 <script>
 /* Simulation mode (v6.1.1, dev menu: tap the version 5x). SIM = this tab runs against the built-in simulated car. Everything it stores uses the prefix
-   kobd_sim_ so real trips / learning / scans are never touched; leaving simulation (or any normal start) deletes every kobd_sim_ key. */
-var SIM = false; try{ SIM = sessionStorage.getItem('kobd_simMode') === '1'; }catch(e){}
-var KP = SIM ? 'kobd_sim_' : 'kobd_', realNow = Date.now.bind(Date);
-if (!SIM){ try{ for (const k of Object.keys(localStorage)) if (k.indexOf('kobd_sim_') === 0) localStorage.removeItem(k); indexedDB.deleteDatabase('kobd_sim_road'); }catch(e){} }
+   ki_v2_sim_ so real trips / learning / scans are never touched; leaving simulation (or any normal start) deletes every ki_v2_sim_ key. */
+var SIM = false; try{ SIM = sessionStorage.getItem('ki_v2_simMode') === '1'; }catch(e){}
+var KP = SIM ? 'ki_v2_sim_' : 'ki_v2_', realNow = Date.now.bind(Date);
+if (!SIM){ try{ for (const k of Object.keys(localStorage)) if (k.indexOf('ki_v2_sim_') === 0) localStorage.removeItem(k); indexedDB.deleteDatabase('ki_v2_sim_road'); }catch(e){} }
 </script>
 <script>
 /* Theme engine (runs before first paint). Modes: auto | day | night. Auto = local sunrise/sunset from a GPS fix
    that is already permitted and cached (never prompts here), else the phone's prefers-color-scheme. */
 (function(){
-  const ls = {get(k){ try{ return localStorage.getItem((k==='loc' ? KP : 'kobd_')+k); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem((k==='loc' ? KP : 'kobd_')+k, v); }catch{} }};
+  const ls = {get(k){ try{ return localStorage.getItem((k==='loc' ? KP : 'ki_v2_')+k); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem((k==='loc' ? KP : 'ki_v2_')+k, v); }catch{} }};
   const rad = Math.PI/180, wrap = (x,m)=>((x%m)+m)%m;
   // Sunrise/sunset (Almanac for Computers). Returns ms timestamps for the local calendar day, or null in polar day/night.
   function sunTimes(d, lat, lon){
@@ -84,7 +84,7 @@ if (!SIM){ try{ for (const k of Object.keys(localStorage)) if (k.indexOf('kobd_s
 
 <script>
 /* ===== On-device simulator (v6.1.1). The ELM327 core below is a copy of tests/mock-adapter.js (tests/test_sim.py checks the two answer identically), so a
-   simulated connection runs the REAL parsing / ISO-TP / scan / trip / learning / DPF code. Active only in simulation mode (sessionStorage kobd_simMode). ===== */
+   simulated connection runs the REAL parsing / ISO-TP / scan / trip / learning / DPF code. Active only in simulation mode (sessionStorage ki_v2_simMode). ===== */
 function kobdCreateElm(){
   const mock = {
     ov: {},                 // sim/replay overrides: speed, rpm, throttle, load, iat, amb, lph, volt (null = default)
@@ -245,7 +245,7 @@ const KobdSim = SIM ? (function(){
   };
   const DEFAULTS = { engine: false, cruise: 0, coolantC: 90, fuelPct: 60, fuelBurn: 0, fuelSpike: 0, dpfRegen: false, dpfTrigPct: 62, egtC: 280, asleep: false, restVolt: 12.4,
                      crankUntil: 0, crankV: null, runV: null, crankLen: 2500, oilRaw: null, mode03: null, hasRun: false };
-  const S = { id: sessionStorage.getItem('kobd_simScen') || 'school', t0: null, lead: 35, running: false, rep: null, rows: null, info: '' };
+  const S = { id: sessionStorage.getItem('ki_v2_simScen') || 'school', t0: null, lead: 35, running: false, rep: null, rows: null, info: '' };
   function resetMock(){ Object.assign(mock, DEFAULTS); mock.ov = {}; mock.t0 = vnow(); }
 
   // ---- replay of a CSV log written by this app (t = ISO time; optional lat/lon; gpsKmh / alt used when present) ----
@@ -325,7 +325,7 @@ const KobdSim = SIM ? (function(){
   const sim = {
     scenarios: Object.fromEntries(Object.entries(SCEN).map(([k, v]) => [k, { name: v.name, desc: v.desc }])),
     get id(){ return S.id; }, get rate(){ return rate; }, get running(){ return S.running; }, get replayInfo(){ return S.info; },
-    select(id){ S.id = id; try { sessionStorage.setItem('kobd_simScen', id); } catch (e) {} if (S.running) start(); },
+    select(id){ S.id = id; try { sessionStorage.setItem('ki_v2_simScen', id); } catch (e) {} if (S.running) start(); },
     setRate, loadCsv, restart: start,
     requestPort(){ if (!S.running) start(); return Promise.resolve(elm.newPort()); },
     status(){ const t = S.running ? Math.round((vnow() - (S.rep && S.rows ? S.rows[0].t : S.t0)) / 1000) : 0;
@@ -595,9 +595,9 @@ const KobdSim = SIM ? (function(){
 (function(){
   const el = document.getElementById('splash'); if (!el) return;
   const today = new Date().toLocaleDateString('sv'); let seen = null;
-  try{ seen = localStorage.getItem('kobd_splashDay'); }catch{}
+  try{ seen = localStorage.getItem('ki_v2_splashDay'); }catch{}
   if (seen === today){ el.remove(); return; }
-  try{ localStorage.setItem('kobd_splashDay', today); }catch{}
+  try{ localStorage.setItem('ki_v2_splashDay', today); }catch{}
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let done = false;
   function close(){ if (done) return; done = true; el.classList.add('out'); setTimeout(()=>el.remove(), 400); }
@@ -607,7 +607,7 @@ const KobdSim = SIM ? (function(){
 </script>
 <header>
   <span class="dot" id="dot"></span>
-  <h1>Kodiaq OBD <small id="ver" style="font-size:11px;color:var(--mut);font-weight:500"></small></h1>
+  <h1>Kodiaq Intelligence V2 <small id="ver" style="font-size:11px;color:var(--mut);font-weight:500"></small></h1>
   <span id="status">Not connected</span>
   <button class="pri" id="btnConnect">Connect</button>
   <button id="btnDemo">Demo</button>
@@ -1369,7 +1369,7 @@ async function loop(){
 // =====================================================================
 // HEALTH SCAN + LEARNING MODE
 // =====================================================================
-const APP_VERSION = '6.1.7';
+const APP_VERSION = '2.0.0-alpha.1';
 // confident decoders for standard mode-01 PIDs (anything else is stored as raw hex)
 const DEC = {
   '04':['Engine load','%',b=>b[0]*100/255], '05':['Coolant','°C',b=>tempC(b[0])], '0B':['Intake manifold pressure','kPa',b=>b[0]],
@@ -1506,7 +1506,7 @@ function diffScans(a, b){ // a = newer, b = older
 }
 const LV = {ok:['✓','var(--ok)'], warn:['!','var(--warn)'], bad:['✕','var(--bad)'], info:['i','var(--mut)']};
 function renderScans(){
-  $('ver').textContent = 'v'+APP_VERSION; $('verNote').textContent = 'Kodiaq OBD v'+APP_VERSION;
+  $('ver').textContent = 'v'+APP_VERSION; $('verNote').textContent = 'Kodiaq Intelligence V2 v'+APP_VERSION;
   const L = $('scanList');
   if (!scans.length){ L.textContent = 'None yet.'; } else {
     L.innerHTML = scans.slice(-8).reverse().map((s,i,arr)=>{ const items = s.verdict, bad = items.filter(x=>x.lvl==='bad').length, w = items.filter(x=>x.lvl==='warn').length;
@@ -1527,7 +1527,7 @@ function showScan(sc){
 }
 function reportText(sc){
   const d = new Date(sc.date);
-  return `Kodiaq OBD v${APP_VERSION} health scan, ${d.toLocaleString('en-GB')} (${sc.auto?'auto':'manual'}, engine ${sc.state})\n`
+  return `Kodiaq Intelligence V2 v${APP_VERSION} health scan, ${d.toLocaleString('en-GB')} (${sc.auto?'auto':'manual'}, engine ${sc.state})\n`
     + (sc.vin?`VIN ${sc.vin}\n`:'') + `Protocol ${sc.proto} · ${sc.supported} PIDs supported\n\nSUMMARY\n`
     + sc.verdict.map(x=>`[${x.lvl.toUpperCase()}] ${x.txt}`).join('\n')
     + (sc.monitors?`\n\nREADINESS\nComplete: ${sc.monitors.ok.join(', ')||'none'}\nIncomplete: ${sc.monitors.inc.join(', ')||'none'}`:'')
@@ -1786,7 +1786,7 @@ function csv(){
   const rows = [cols.join(',')].concat(samples.map(s=>cols.map(c=>s[c]==null?'':(typeof s[c]==='number'?s[c].toFixed(2):s[c])).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
-  a.download = 'kodiaq-obd-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv'; a.click();
+  a.download = 'kodiaq-intelligence-v2-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv'; a.click();
 }
 
 $('btnConnect').onclick = connect;
@@ -1801,7 +1801,7 @@ $('btnReport').onclick = shareReport;
 $('btnPrice').onclick = setPrice;
 fillInfo(); trainModel(); renderLearned(); renderDpf(); renderVsExpected(); renderBattery(); renderScans(); if (scans.length) showScan(scans[scans.length-1]);
 window.addEventListener('pagehide', ()=>{ store.set('sinceFill', sinceFill); store.set('bands', bands); });
-if ('serviceWorker' in navigator && (location.protocol==='https:' || window.__KOBD_SW)){
+if ('serviceWorker' in navigator && ((isSecureContext && location.pathname.startsWith('/kodiaq-obd-v2/')) || window.__KOBD_SW)){
   // A new service worker waits (sw.js no longer skips waiting by itself): tell the user, and only swap + reload when they tap, so the installed app never sits on an old version unknowingly.
   const toast = $('updToast'); let reloading = false;
   const offer = w => { if (!w) return; toast.classList.add('show'); toast.onclick = ()=>{ toast.textContent = 'Updating…'; w.postMessage({type:'SKIP_WAITING'}); }; };
@@ -2246,8 +2246,8 @@ const RR = (function(){
   let db = null, cur = null, acc = null, gv = null, prev = null, idleSecs = 0, nz = null;
   // ---- v6.1.7: the saved setting is the user's INTENT. Nothing but their own tap on the button may change it: a permission problem only changes `o.perm`. ----
   const needsPerm = () => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
-  const cookieOn = () => { try{ return /(?:^|; )kobd_roadMap=1/.test(document.cookie); }catch{ return false; } };
-  const mirror = on => { try{ document.cookie = 'kobd_roadMap=' + (on ? 1 : 0) + '; max-age=31536000; path=/; SameSite=Lax'; }catch{} };   // backup in case the browser drops localStorage (not personal data)
+  const cookieOn = () => { try{ return /(?:^|; )ki_v2_roadMap=1/.test(document.cookie); }catch{ return false; } };
+  const mirror = on => { try{ document.cookie = 'ki_v2_roadMap=' + (on ? 1 : 0) + '; max-age=31536000; path=/kodiaq-obd-v2/; SameSite=Lax'; }catch{} };   // backup in case the browser drops localStorage (not personal data)
   function setIntent(on, why){
     o.on = !!on; store.set('roadMap', o.on); if (!SIM) mirror(o.on);
     const l = store.get('roadMapLog', []); l.push({t: new Date().toISOString(), on: o.on, why}); store.set('roadMapLog', l.slice(-6)); try{ log('Road mapping ' + (o.on ? 'on' : 'off') + ' (' + why + ')'); }catch{}
@@ -2363,7 +2363,7 @@ const RR = (function(){
     for (const t of pick) data.push({...t, rows: await rows(t.id)});
     const allN = (await noises()).sort((a, b) => a.id - b.id), ptIds = new Set(pick.map(t => t.id));
     const mn = !ids ? allN : (() => { const l = allN.filter(n => ptIds.has(n.tripId)); return l.length ? l : allN.slice(-1); })();   // per trip: the ones linked to it, else the newest
-    const json = JSON.stringify({app: 'Kodiaq OBD', schema: SCHEMA, version: APP_VERSION, exported: new Date().toISOString(), warning: 'Contains GPS locations', cols: ROW_COLS, units: UNITS, mountNoiseUnits: NOISE_UNITS, trips: data, mountNoise: mn});
+    const json = JSON.stringify({app: 'Kodiaq Intelligence V2', schema: SCHEMA, version: APP_VERSION, exported: new Date().toISOString(), warning: 'Contains GPS locations', cols: ROW_COLS, units: UNITS, mountNoiseUnits: NOISE_UNITS, trips: data, mountNoise: mn});
     const base = 'kodiaq-road-' + (label || 'all'), files = [[base + '.csv', csvOf(data), 'text/csv'], [base + '.json', json, 'application/json']];
     (window.__exports = window.__exports || []).push(...files.map(f => ({name: f[0], text: f[1]})));
     const fl = files.map(f => new File([f[1]], f[0], {type: f[2]}));
@@ -2482,11 +2482,11 @@ const MapUI = (function(){
 // ---------- developer menu + simulator (tap the version 5 times) ----------
 (function(){
   const dm = $('devMenu'); document.body.classList.toggle('sim', SIM); if (SIM) document.title = 'SIMULATION · ' + document.title;
-  function leave(){ try{ for (const k of Object.keys(localStorage)) if (k.indexOf('kobd_sim_') === 0) localStorage.removeItem(k); sessionStorage.removeItem('kobd_simMode'); sessionStorage.removeItem('kobd_simScen'); indexedDB.deleteDatabase('kobd_sim_road'); }catch{} setTimeout(()=>location.reload(), 150); }
+  function leave(){ try{ for (const k of Object.keys(localStorage)) if (k.indexOf('ki_v2_sim_') === 0) localStorage.removeItem(k); sessionStorage.removeItem('ki_v2_simMode'); sessionStorage.removeItem('ki_v2_simScen'); indexedDB.deleteDatabase('ki_v2_sim_road'); }catch{} setTimeout(()=>location.reload(), 150); }
   function build(){
     if (!SIM){
       dm.innerHTML = `<h2>Developer</h2><div class="note">Simulated car: the real app runs against a built-in fake car (scenarios, or replay of a CSV log). Everything it saves is kept apart from your real trips and learning and is deleted when you leave simulation.</div><div class="row" style="margin-top:10px"><button id="simEnter">Enter simulation mode</button></div>`;
-      $('simEnter').onclick = ()=>{ try{ sessionStorage.setItem('kobd_simMode','1'); }catch{} location.reload(); };
+      $('simEnter').onclick = ()=>{ try{ sessionStorage.setItem('ki_v2_simMode','1'); }catch{} location.reload(); };
       return;
     }
     const opts = Object.entries(KobdSim.scenarios).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('') + '<option value="replay">Replay a CSV log…</option>';
@@ -2509,11 +2509,11 @@ const MapUI = (function(){
     desc(); setInterval(()=>{ $('simStat').textContent = KobdSim.status(); }, 500);
   }
   build();
-  const unlocked = ()=>{ try{ return SIM || sessionStorage.getItem('kobd_dev')==='1'; }catch{ return SIM; } };
+  const unlocked = ()=>{ try{ return SIM || sessionStorage.getItem('ki_v2_dev')==='1'; }catch{ return SIM; } };
   const show = ()=>{ dm.style.display = unlocked() ? '' : 'none'; };
   let taps = [];
   function tap(){ const n = realNow(); taps = taps.filter(t=>n-t < 4000); taps.push(n);
-    if (taps.length >= 5 && !unlocked()){ try{ sessionStorage.setItem('kobd_dev','1'); }catch{} show(); document.querySelector('nav button[data-p="log"]').click(); setStatusHint('Developer menu unlocked'); } }
+    if (taps.length >= 5 && !unlocked()){ try{ sessionStorage.setItem('ki_v2_dev','1'); }catch{} show(); document.querySelector('nav button[data-p="log"]').click(); setStatusHint('Developer menu unlocked'); } }
   for (const id of ['ver','verRow']) $(id).addEventListener('click', tap);       // a tap on the version text bubbles up to the row: counted once
   show();
 })();
@@ -2524,10 +2524,10 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('sel', x===b));
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('sel', p.id==='p_'+b.dataset.p));
   if (b.dataset.p==='style') renderLearned();
-  try{ localStorage.setItem('kobd_tab', b.dataset.p); }catch{}
+  try{ localStorage.setItem('ki_v2_tab', b.dataset.p); }catch{}
 });
 renderIdle();                                                         // first paint: nothing live yet, last trip / last known figures
-try{ const t = localStorage.getItem('kobd_tab'); if (t) document.querySelector(`nav button[data-p="${t}"]`)?.click(); }catch{}
+try{ const t = localStorage.getItem('ki_v2_tab'); if (t) document.querySelector(`nav button[data-p="${t}"]`)?.click(); }catch{}
 </script>
 </body>
 </html>

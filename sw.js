@@ -1,13 +1,44 @@
-// Offline cache: network-first, falls back to cache (so it opens with no signal in the car)
-const C = 'kodiaq-obd-v21';
-const FILES = ['./', './index.html', './manifest.json', './icon.svg', './vendor/leaflet.js', './vendor/leaflet.css'];   // vendored Leaflet: the map works offline (tiles are never cached)
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).catch(()=>{})); });   // no skipWaiting here: the page offers the update and sends SKIP_WAITING when the user taps
-self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;   // never touch weather/map look-ups
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request).then(m => m || caches.match('./index.html'))));
+// Network-first offline shell. Only V2 can own or remove these entries.
+const PREFIX = 'kodiaq-intelligence-v2-shell-';
+const C = PREFIX + '2.0.0-alpha.1';
+const FILES = ['./', './index.html', './manifest.json', './icon.svg', './vendor/leaflet.js', './vendor/leaflet.css'];
+const assets = new Set(FILES.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(C).then(cache => cache.addAll(FILES)));
+});
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== C).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET' || !assets.has(event.request.url)) return;
+  event.respondWith((async () => {
+    // The legacy V1 worker can delete sibling caches during its own activation.
+    // Rebuild the complete shell when V2 next navigates online after that happens.
+    const cache = await caches.open(C);
+    const repair = event.request.mode === 'navigate' && (await cache.keys()).length < assets.size;
+    try {
+      const response = await fetch(event.request);
+      if (response.ok) {
+        if (repair) {
+          try { await cache.addAll(FILES); }
+          catch { /* A later online navigation will retry missing assets. */ }
+        } else {
+          try { await cache.put(event.request, response.clone()); } catch {}
+        }
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      throw error;
+    }
+  })());
 });
